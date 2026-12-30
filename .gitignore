@@ -1,0 +1,5 @@
+# Private data skal aldri inn i repoet
+hushandboka-*.json
+*.pdf
+*.csv
+.DS_Store
