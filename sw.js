@@ -1,6 +1,6 @@
 // Øk versjonen når noe endres. Nett først, lagret kopi når det ikke er dekning.
-const V = 'hushandboka-2';
-const FILES = ['./', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', ...['app', 'db', 'files', 'logic', 'pdf', 'sync'].map(f => `js/${f}.js`)];
+const V = 'hushandboka-3';
+const FILES = ['./', 'app.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', ...['app', 'db', 'files', 'guide', 'logic', 'pdf', 'sync'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('hushandboka-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

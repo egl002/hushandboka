@@ -3,6 +3,7 @@ import * as F from './files.js';
 import * as sync from './sync.js';
 import * as L from './logic.js';
 import { Pdf } from './pdf.js';
+import { parseGuide } from './guide.js';
 
 const { MONTHS, fmtDate, kr, num } = L;
 const main = document.getElementById('main'), nav = document.getElementById('nav');
@@ -24,7 +25,7 @@ const FORMS = {
   item: ['gjenstand', [['name', 'Hva er det?', 'text', 1], ['price', 'Verdi i kroner', 'num'], ['bought', 'Kjøpt', 'date'], ['shop', 'Butikk', 'text'], ['warranty', 'Garanti til', 'day'], ['note', 'Notat, serienummer', 'area']]],
   work: ['arbeid', [['title', 'Hva ble gjort?', 'text', 1], ['date', 'Når', 'date'], ['area', 'Område', 'list', 0, () => areas()], ['who', 'Hvem gjorde det', 'text'], ['cost', 'Kostnad i kroner', 'num'], ['note', 'Notat', 'area'], ['open', 'Følg opp, vis på forsiden', 'check']]],
   info: ['om huset', [['title', 'Tittel', 'text', 1], ['text', 'Tekst', 'area']]],
-  manual: ['bruksanvisning', [['name', 'Apparat', 'text', 1], ['place', 'Hvor står det', 'text'], ['model', 'Merke og modell', 'text'], ['link', 'Lenke til bruksanvisning', 'url'], ['note', 'Kortnotat', 'area']]],
+  manual: ['bruksanvisning', [['name', 'Apparat', 'text', 1], ['place', 'Hvor står det', 'text'], ['model', 'Merke og modell', 'text'], ['link', 'Lenke til bruksanvisning', 'url'], ['note', 'Kortnotat', 'area'], ['guide', 'Veiledning. Skriv ## foran overskrifter og - foran punkter', 'area']]],
   task: ['oppgave', [['title', 'Oppgave', 'text', 1], ['month', 'Når', 'select', 0, () => [...MONTHS.map((m, i) => [i + 1, m]), ['w', 'Hver vintermåned (nov.–april)'], ['s', 'Hver sommermåned (mai–sept.)']]], ['every', 'Hvor ofte', 'select', 0, () => [['', 'Hvert år'], ['odd', 'Bare oddetallsår'], ['even', 'Bare partallsår']]], ['note', 'Notat', 'text']]],
   ins: ['forsikring', [['name', 'Navn', 'text', 1], ['kind', 'Type', 'select', 0, () => [['bil', 'Bil'], ['hus', 'Hus'], ['innbo', 'Innbo'], ['reise', 'Reise'], ['annet', 'Annet']]], ['company', 'Selskap', 'text'], ['number', 'Avtalenummer', 'text'], ['price', 'Pris per år', 'num'], ['deductible', 'Egenandel', 'num'], ['sum', 'Forsikringssum', 'num'], ['renew', 'Fornyes', 'day'], ['note', 'Notat, dekning', 'area'], ['maxKm', 'Bil: maks kilometerstand', 'num'], ['limitDate', 'Bil: innen dato', 'day'], ['startKm', 'Bil: kilometerstand ved start', 'num'], ['startDate', 'Bil: periodens startdato', 'day']]],
   km: ['kilometerstand', [['km', 'Kilometerstand', 'num', 1], ['date', 'Dato', 'day', 1]]],
@@ -169,8 +170,8 @@ const pages = {
     return `${top('Arbeid på huset', 'new-work')}${seg}${search('Søk i alt arbeid')}${chips('area', ar, a)}${li.length ? `<div class="tl">${years.map(y => `<h2>${y || 'Uten dato'}</h2>${li.filter(x => (x.date?.slice(0, 4) || '') === y).map(x => `<a href="#/x/${x.id}"><b>${esc(x.title)}</b><span class="sub">${[x.date?.length > 4 && fmtDate(x.date, false), x.who, x.cost !== '' && x.cost != null && kr(x.cost), filesOf(x.id, 'doc').length && 'Vedlegg'].filter(Boolean).map(esc).join('. ') || esc(x.area || '')}</span></a>`).join('')}`).join('')}</div>` : empty(ui.q ? 'Ingen treff' : 'Ingenting her ennå', ui.q ? 'Prøv et annet ord.' : 'Legg inn det som er gjort, med hvem, pris og faktura.')}`;
   },
   async manualer() {
-    const li = sorted(db.list('manual', x => hit(x, ['name', 'place', 'model', 'note'])), 'name');
-    return `${top('Manualer', 'new-manual')}${search('Søk etter apparat')}${li.map(x => row('#/x/' + x.id, filesOf(x.id, 'doc').length || x.link ? 'book' : 'doc', x.name, esc([x.place, x.model].filter(Boolean).join('. ')))).join('') || empty(ui.q ? 'Ingen treff' : 'Ingen manualer ennå', ui.q ? 'Prøv et annet ord.' : 'Legg inn apparater med PDF, lenke eller ditt eget kortnotat.')}`;
+    const li = sorted(db.list('manual', x => hit(x, ['name', 'place', 'model', 'note', 'guide'])), 'name');
+    return `${top('Manualer', 'new-manual')}${search('Søk etter apparat')}${li.map(x => row('#/x/' + x.id, filesOf(x.id, 'doc').length || x.link || x.guide ? 'book' : 'doc', x.name, esc([x.place, x.model].filter(Boolean).join('. ')))).join('') || empty(ui.q ? 'Ingen treff' : 'Ingen manualer ennå', ui.q ? 'Prøv et annet ord.' : 'Legg inn apparater med PDF, lenke eller ditt eget kortnotat.')}`;
   },
   async forsikring() {
     const all = sorted(db.list('ins'), 'name'), cars = all.filter(i => i.kind === 'bil'), rest = all.filter(i => i.kind !== 'bil'), sum = all.reduce((a, i) => a + (+i.price || 0), 0), ren = i => i.renew ? 'Fornyes ' + fmtDate(L.nextRenewal(i.renew, L.today()), false) : 'Fornyelse ikke lagt inn';
@@ -196,10 +197,11 @@ const search = t => `<label class="sr">${I('find')}<input id="q" type="search" v
 const hit = (x, ks) => { const q = ui.q.trim().toLowerCase(); return !q || q.split(/\s+/).every(w => ks.some(k => String(x[k] ?? '').toLowerCase().includes(w))); };
 const check = (t, y, m, s, more) => { const due = L.due(t, y), on = s.is(t); return `<div class="ck ${due ? '' : 'x'}"><button role="checkbox" aria-checked="${on}" data-a="done" data-id="${t.id}" data-y="${y}" data-m="${m}"><u>${I('ok')}</u><span><b>${esc(t.title)}</b>${!due ? `<small>Bare ${t.every === 'odd' ? 'oddetallsår' : 'partallsår'}, neste gang ${y + 1}</small>` : ''}${t.note ? `<small>${esc(t.note)}</small>` : ''}</span></button>${more ? `<button class="dot3" data-a="edit-task" data-id="${t.id}" data-y="${y}" aria-label="Endre ${esc(t.title)}">${I('dots')}</button>` : ''}</div>`; };
 const docs = (id, h) => { const f = filesOf(id, 'doc'); return `<h2>${h}</h2>${f.length ? thumbs(f) : ''}${addBtns(id, 'doc')}`; };
+const guideHtml = t => { if (!t) return ''; const g = parseGuide(t); return `<div class="guide">${g.intro}${g.sections.map(s => `<details><summary>${s.title}${I('back')}</summary><div>${s.html}</div></details>`).join('')}</div>`; };
 const detail = {
   item: x => ['#/r/' + x.owner, db.get(x.owner)?.name || 'Rom', table([['Verdi', x.price ? kr(x.price) : ''], ['Kjøpt', fmtDate(x.bought)], ['Butikk', esc(x.shop)], ['Garanti til', fmtDate(x.warranty)]]) + (x.note ? `<p class="prose">${esc(x.note)}</p>` : '') + `<div class="cols"><section>${docs(x.id, 'Kvittering')}</section><section><h2>Bilder</h2>${thumbs(filesOf(x.id, 'photo'))}${addBtns(x.id, 'photo')}</section></div>`],
   work: x => ['#/arbeid', 'Arbeid på huset', table([['Når', fmtDate(x.date)], ['Område', esc(x.area)], ['Utført av', esc(x.who)], ['Kostnad', x.cost === '' || x.cost == null ? '' : kr(x.cost)]]) + (x.note ? `<p class="prose">${esc(x.note)}</p>` : '') + (x.open ? '<div class="btns max"><button class="btn s" data-a="close-work" data-id="' + x.id + '">Fulgt opp, fjern fra forsiden</button></div>' : '') + docs(x.id, 'Faktura og bilder')],
-  manual: x => ['#/manualer', 'Manualer', table([['Plassering', esc(x.place)], ['Merke og modell', esc(x.model)]]) + (x.note ? `<p class="prose">${esc(x.note)}</p>` : '') + (/^https?:\/\//i.test(x.link || '') ? `<div class="btns max"><a class="btn" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Åpne på nett</a></div>` : '') + docs(x.id, 'Bruksanvisning')],
+  manual: x => ['#/manualer', 'Manualer', table([['Plassering', esc(x.place)], ['Merke og modell', esc(x.model)]]) + (x.note ? `<p class="prose">${esc(x.note)}</p>` : '') + (/^https?:\/\//i.test(x.link || '') ? `<div class="btns max"><a class="btn" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Åpne på nett</a></div>` : '') + guideHtml(x.guide) + docs(x.id, 'Bruksanvisning')],
   ins: x => ['#/forsikring', 'Forsikring', (x.kind === 'bil' ? carHtml(x) : '') + table([['Selskap', esc(x.company)], ['Avtalenummer', esc(x.number)], ['Pris per år', x.price ? kr(x.price) : ''], ['Egenandel', x.deductible ? kr(x.deductible) : ''], ['Forsikringssum', x.sum ? kr(x.sum) : ''], ['Fornyes', fmtDate(L.nextRenewal(x.renew, L.today()))]]) + (x.note ? `<p class="prose">${esc(x.note)}</p>` : '') + docs(x.id, 'Avtale og vilkår')],
 };
 function carHtml(c) {

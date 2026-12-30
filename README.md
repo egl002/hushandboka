@@ -10,7 +10,7 @@ En nettapp for huset: årshjul, bilder av rom til forsikringen, arbeid som er gj
 - **Årshjul:** én flis per måned. Trykk for å krysse av, legge til oppgaver og føre turer og netter borte. Året kan eksporteres til Excel.
 - **Rom:** bilder med dato, gjenstander med verdi og kvittering, og en samlet PDF til forsikringen.
 - **Arbeid:** det som er utført, og fakta om huset.
-- **Manualer:** PDF, lenke eller eget kortnotat.
+- **Manualer:** veiledning rett i appen, PDF, lenke eller eget kortnotat.
 - **Forsikring:** priser, avtaler og kilometerprognose for biler.
 
 Hold inne månedsnavnet for å øke månedstelleren med én. Hold inne prikkene for å trekke fra. Telleren er ikke med i eksporten til Excel eller PDF, men den er med i sikkerhetskopien.
@@ -47,4 +47,5 @@ Ingen byggesteg. Kjør `python3 -m http.server` i mappen, og `node --test` for t
 | `js/db.js` | Lagring på enheten |
 | `js/files.js` | Bilder, vedlegg og sikkerhetskopi |
 | `js/sync.js` | Synkronisering med Firebase |
+| `js/guide.js` | Veiledninger skrevet som enkel tekst |
 | `js/pdf.js` | PDF til forsikringen |

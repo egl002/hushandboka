@@ -70,6 +70,11 @@ export async function restore(file) {
     let o; try { o = JSON.parse(l); } catch { throw new Error(first ? 'Dette er ikke en fil fra Hushåndboka.' : 'Filen er skadet eller ufullstendig.'); }
     if (first) { if (!o.hushandboka) throw new Error('Dette er ikke en fil fra Hushåndboka.'); first = false; return; }
     if (o.r) recs.push(o.r);
+    // Tillegg: endrer bare feltene som er med. «fill» brukes bare der feltet er tomt.
+    if (o.p && /^[\w-]{1,120}$/.test(o.p.id)) {
+      const old = db.get(o.p.id) || {}, fill = Object.fromEntries(Object.entries(o.fill || {}).filter(([k]) => !old[k]));
+      await db.save({ ...fill, ...o.p }); n++;
+    }
     if (o.f) {
       if (recs.length) { n += await db.merge(recs, true); recs = []; }
       if (db.get(o.f) && !await db.blob(o.f)) { await receive(o.f, o.d, o.mime); await db.putBlob(o.f, { ...await db.blob(o.f), up: 0 }); }
