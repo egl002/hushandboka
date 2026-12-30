@@ -17,7 +17,7 @@ Hold inne månedsnavnet for å øke månedstelleren med én. Hold inne prikkene 
 
 ## Ta i bruk
 
-1. Publiser mappen som en vanlig nettside, for eksempel med GitHub Pages: **Settings → Pages → Deploy from a branch → main → / (root)**. Pages fra et privat repo krever et betalt GitHub-abonnement.
+1. Publiser mappen som en vanlig nettside. Cloudflare Workers: koble til repoet, la byggekommandoen stå tom og bruk `npx wrangler deploy` (oppsettet ligger i `wrangler.jsonc`). Eller GitHub Pages: **Settings → Pages → Deploy from a branch → main → / (root)**. Pages fra et privat repo krever et betalt GitHub-abonnement.
 2. Åpne adressen i Safari, og velg **Del → Legg til på Hjem-skjerm**. Gjør dette før du legger inn data, for appen på hjemskjermen har sin egen lagring.
 3. Åpne appen fra hjemskjermen, og trykk **Hent inn fil** for å lese inn en startfil eller sikkerhetskopi.
 

@@ -1,0 +1,6 @@
+{
+  // Cloudflare Workers: serverer filene i mappen som en vanlig nettside.
+  "name": "hushandboka",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}

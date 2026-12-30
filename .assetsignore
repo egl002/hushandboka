@@ -1,0 +1,11 @@
+.git
+.gitignore
+.assetsignore
+.wrangler
+.nojekyll
+node_modules
+test
+README.md
+database.rules.json
+wrangler.jsonc
+hushandboka-*.json

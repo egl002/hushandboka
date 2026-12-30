@@ -3,3 +3,6 @@ hushandboka-*.json
 *.pdf
 *.csv
 .DS_Store
+
+node_modules
+.wrangler
