@@ -4,15 +4,16 @@ import * as sync from './sync.js';
 import * as L from './logic.js';
 import { Pdf } from './pdf.js';
 import { parseGuide } from './guide.js';
+import { WATER, overview } from './prep.js';
 
 const { MONTHS, fmtDate, kr, num } = L;
 const main = document.getElementById('main'), nav = document.getElementById('nav');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const P = { home: '<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/>', year: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M9 9v12M15 9v12M3 15h18"/>', cam: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>', tool: '<path d="M13 6a5 5 0 0 1 6-1l-3 3 1 2 2 1 2-3a5 5 0 0 1-7 6l-7 7-3-3 7-7a5 5 0 0 1-1-5z"/>', book: '<path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zm0 0v14"/>', shield: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="m8.500 12 2.500 2.500 4.500-5"/>', plus: '<path d="M12 5v14M5 12h14"/>', ok: '<path d="m5 12 5 5 9-10"/>', back: '<path d="m14 5-7 7 7 7"/>', fwd: '<path d="m10 5 7 7-7 7"/>', find: '<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>', car: '<path d="M4 16v-4l2-6h12l2 6v4zM4 12h16M6 16v3M18 16v3"/>', box: '<path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/>', doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', cog: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', bell: '<path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4"/>', dots: '<path d="M6 12h.1M12 12h.1M18 12h.1" stroke-width="3"/>' };
+const P = { home: '<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/>', year: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M9 9v12M15 9v12M3 15h18"/>', cam: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>', tool: '<path d="M13 6a5 5 0 0 1 6-1l-3 3 1 2 2 1 2-3a5 5 0 0 1-7 6l-7 7-3-3 7-7a5 5 0 0 1-1-5z"/>', book: '<path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zm0 0v14"/>', shield: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="m8.500 12 2.500 2.500 4.500-5"/>', plus: '<path d="M12 5v14M5 12h14"/>', ok: '<path d="m5 12 5 5 9-10"/>', back: '<path d="m14 5-7 7 7 7"/>', fwd: '<path d="m10 5 7 7-7 7"/>', find: '<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>', car: '<path d="M4 16v-4l2-6h12l2 6v4zM4 12h16M6 16v3M18 16v3"/>', box: '<path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/>', doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', cog: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', bell: '<path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4"/>', pack: '<path d="M6 21V10a6 6 0 0 1 12 0v11zM9 5V3h6v2M9 14h6v7H9zM10 10h4"/>', dots: '<path d="M6 12h.1M12 12h.1M18 12h.1" stroke-width="3"/>' };
 const I = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const toast = t => { const e = document.getElementById('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3200); };
 const sorted = (a, k, d = 1) => a.sort((x, y) => ((x[k] ?? '') < (y[k] ?? '') ? -1 : (x[k] ?? '') > (y[k] ?? '') ? 1 : 0) * d);
-const ui = { floor: '', area: '', q: '', tab: 'work', year: new Date().getFullYear() };
+const ui = { floor: '', area: '', q: '', tab: 'work', prep: 'mat', year: new Date().getFullYear() };
 const house = () => db.get('house') || {};
 const filesOf = (id, kind) => sorted(db.list('file', f => f.owner === id && f.kind === kind), 'taken', -1);
 const img = (id, alt = '', full) => `<img data-f="${esc(id)}" ${full ? 'data-full' : ''} alt="${esc(alt)}">`;
@@ -28,6 +29,9 @@ const FORMS = {
   manual: ['bruksanvisning', [['name', 'Apparat', 'text', 1], ['place', 'Hvor står det', 'text'], ['model', 'Merke og modell', 'text'], ['link', 'Lenke til bruksanvisning', 'url'], ['note', 'Kortnotat', 'area'], ['guide', 'Veiledning. Skriv ## foran overskrifter og - foran punkter', 'area']]],
   task: ['oppgave', [['title', 'Oppgave', 'text', 1], ['month', 'Når', 'select', 0, () => [...MONTHS.map((m, i) => [i + 1, m]), ['w', 'Hver vintermåned (nov.–april)'], ['s', 'Hver sommermåned (mai–sept.)']]], ['every', 'Hvor ofte', 'select', 0, () => [['', 'Hvert år'], ['odd', 'Bare oddetallsår'], ['even', 'Bare partallsår']]], ['note', 'Notat', 'text']]],
   ins: ['forsikring', [['name', 'Navn', 'text', 1], ['kind', 'Type', 'select', 0, () => [['bil', 'Bil'], ['hus', 'Hus'], ['innbo', 'Innbo'], ['reise', 'Reise'], ['annet', 'Annet']]], ['company', 'Selskap', 'text'], ['number', 'Avtalenummer', 'text'], ['price', 'Pris per år', 'num'], ['deductible', 'Egenandel', 'num'], ['sum', 'Forsikringssum', 'num'], ['renew', 'Fornyes', 'day'], ['note', 'Notat, dekning', 'area'], ['maxKm', 'Bil: maks kilometerstand', 'num'], ['limitDate', 'Bil: innen dato', 'day'], ['startKm', 'Bil: kilometerstand ved start', 'num'], ['startDate', 'Bil: periodens startdato', 'day']]],
+  stock: ['vare', [['name', 'Vare', 'text', 1], ['group', 'Hører til', 'select', 0, () => [['mat', 'Mat og drikke'], ['utstyr', 'Utstyr']]], ['need', 'Dekker punkt på sjekklisten', 'select', 0, () => [['', 'Ikke valgt'], ...prep().needs.map(n => [n.key, esc(n.title)])]], ['liter', 'Liter per flaske eller kanne (bare vann)', 'dec'], ['place', 'Hvor ligger det', 'list', 0, () => [...new Set(db.list('stock').map(x => x.place).filter(Boolean))]], ['kind', 'Datotype', 'select', 0, () => [['bf', 'Best før'], ['sf', 'Siste forbruksdag'], ['ut', 'Utløper']]], ['note', 'Notat', 'area']]],
+  lot: ['antall og dato', [['qty', 'Antall', 'num', 1], ['exp', 'Dato (tom hvis varen ikke har dato)', 'date']]],
+  need: ['punkt', [['title', 'Hva trenger dere?', 'text', 1], ['group', 'Hører til', 'select', 0, () => [['mat', 'Mat og drikke'], ['utstyr', 'Utstyr']]], ['note', 'Notat', 'area'], ['check', 'Kontrolleres neste gang', 'day']]],
   km: ['kilometerstand', [['km', 'Kilometerstand', 'num', 1], ['date', 'Dato', 'day', 1]]],
   house: ['huset', [['name', 'Navn på huset', 'text', 1], ['sub', 'Undertekst', 'text']]],
 };
@@ -48,6 +52,7 @@ function ask(title, fields, val = {}, { ok = 'Lagre', del, text = '', check } = 
         : type === 'select' ? `<select ${a}>${o.map(([x, t]) => `<option value="${x}" ${String(x) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`
           : type === 'day' ? `<input type="date" ${a} value="${esc(v)}">`
             : type === 'date' ? `<input ${a} value="${esc(L.inputDate(v))}" placeholder="30.12.2026, 12.2026 eller 2026" autocomplete="off">`
+              : type === 'dec' ? `<input inputmode="decimal" ${a} value="${String(v).replace('.', ',')}" autocomplete="off">`
               : type === 'num' ? `<input inputmode="numeric" ${a} value="${v === '' ? '' : num(v)}" autocomplete="off">`
                 : `<input type="${type === 'list' ? 'text' : type}" ${a} value="${esc(v)}" ${type === 'list' ? `list="l-${k}"` : ''} autocomplete="${type === 'password' ? 'current-password' : 'off'}">${type === 'list' ? `<datalist id="l-${k}">${o.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}`;
       return `<label class="f"><span>${label}</span>${c}</label>`;
@@ -61,7 +66,7 @@ function ask(title, fields, val = {}, { ok = 'Lagre', del, text = '', check } = 
       e.preventDefault(); const out = {}; err.textContent = '';
       for (const [k, label, type, must] of fields) {
         const el = form.elements[k]; let v = type === 'check' ? el.checked : type === 'password' ? el.value : el.value.trim();
-        if (type === 'date') v = L.parseDate(v); if (type === 'num') v = L.parseNum(v);
+        if (type === 'date') v = L.parseDate(v); if (type === 'num' || type === 'dec') v = L.parseNum(v);
         if (type === 'url' && v && !/^https?:\/\//i.test(v)) v = /^[\w-]+(\.[\w-]+)+/.test(v) ? 'https://' + v : null;
         if (k === 'month' && /^\d+$/.test(v)) v = +v;
         if (v === null || (must && v === '')) { err.textContent = v === null ? `«${label}» er ikke skrevet riktig.` : `Fyll ut «${label}».`; el.focus(); return; }
@@ -80,7 +85,7 @@ async function edit(type, rec, extra = {}) {
     check: type === 'ins' ? o => o.maxKm !== '' && !o.limitDate ? 'Fyll ut datoen kilometergrensen gjelder til.' : '' : undefined,
   });
   if (!v) return null;
-  if (v === 'delete') { const to = { room: '#/rom', item: '#/r/' + rec.owner, work: '#/arbeid', manual: '#/manualer', ins: '#/forsikring' }[type]; if (to) location.replace(to); await db.remove(rec.id); return null; }
+  if (v === 'delete') { const to = { room: '#/rom', item: '#/r/' + rec.owner, work: '#/arbeid', manual: '#/manualer', ins: '#/forsikring', stock: '#/beredskap' }[type]; if (to) location.replace(to); await db.remove(rec.id); return null; }
   return db.save({ ...extra, ...(rec?.id ? { id: rec.id } : {}), ...v, type });
 }
 
@@ -97,6 +102,10 @@ const roomCover = r => { const f = filesOf(r.id, 'photo'); return f.find(x => x.
 const kmOf = c => L.kmStatus(c, db.list('km', k => k.owner === c.id), L.today());
 const monthState = (y, m) => { const t = L.tasksFor(db.list('task'), y, m), is = x => !!db.get(L.doneId(y, m, x.id))?.on, all = [...t.own, ...t.seasonal].filter(x => L.due(x, y)); return { ...t, is, all, left: all.filter(x => !is(x)) }; };
 const dotsHtml = (y, m) => { const n = house().hideDots ? 0 : db.get(L.logId(y, m))?.n || 0; return `<span class="dots">${'<i></i>'.repeat(n)}</span>`; };
+
+const prep = () => overview({ state: db.list('need'), stock: db.list('stock'), lots: db.list('lot'), persons: +house().persons || 0, now: L.today() });
+const KIND = { bf: 'Best før', sf: 'Siste forbruksdag', ut: 'Utløper' };
+const expText = (l, kind) => !l ? 'Tomt, må fylles på' : !l.exp ? 'Uten dato' : l.level === 'past' ? `${KIND[kind] || KIND.bf} ${fmtDate(l.exp)}, passert` : `${KIND[kind] || KIND.bf} ${fmtDate(l.exp)}`;
 
 /* ---------- varsler ---------- */
 const kmText = (c, s) => ({
@@ -115,6 +124,11 @@ async function alerts() {
     if (d <= 31) out.push(['i', 'shield', `${c.name} fornyes ${d ? `om ${d} ${d === 1 ? 'dag' : 'dager'}` : 'i dag'}`, `${fmtDate(r)}. Et fint tidspunkt å sammenligne priser`, '#/x/' + c.id]);
   }
   for (const i of db.list('item', i => i.warranty)) { const d = L.daysBetween(now, i.warranty); if (d >= 0 && d <= 31) out.push(['i', 'box', `Garantien på ${i.name} går ut`, fmtDate(i.warranty), '#/x/' + i.id]); }
+  const pr = prep(), names = a => a.slice(0, 3).map(i => i.name).join(', ') + (a.length > 3 ? ` og ${a.length - 3} til` : '');
+  for (const [lv, one, many, c] of [['past', 'har passert datoen', 'varer i beredskapslageret har passert datoen', ''], ['soon', 'går snart ut', 'varer i beredskapslageret går snart ut', 'i']]) {
+    const a = pr.items.filter(i => i.level === lv); if (a.length) out.push([c, 'pack', a.length === 1 ? `${a[0].name} ${one}` : `${a.length} ${many}`, a.length === 1 ? expText(a[0].first, a[0].kind) : names(a), a.length === 1 ? '#/x/' + a[0].id : '#/beredskap']);
+  }
+  for (const n of pr.needs.filter(n => !n.na && n.check && n.check <= now)) out.push(['i', 'pack', `Kontroller: ${n.title}`, `Satt opp til ${fmtDate(n.check)}`, '#/beredskap/' + n.group]);
   const own = db.everything().length > 5, b = await db.meta('backup');
   if (own && !sync.state.on && (!b || L.daysBetween(b, now) > 30)) out.push(['i', 'bell', 'Ta en sikkerhetskopi', b ? `Sist tatt ${fmtDate(b)}` : 'Alt ligger bare på denne enheten', '#/innstillinger']);
   if (sync.state.error) out.push(['', 'bell', 'Synkroniseringen stoppet', sync.state.text, '#/innstillinger']);
@@ -124,7 +138,7 @@ async function alerts() {
 /* ---------- sider ---------- */
 const pages = {
   async hjem() {
-    const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1, s = monthState(y, m), nx = m === 12 ? [y + 1, 1] : [y, m + 1], n = monthState(...nx), h = house(), al = await alerts();
+    const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1, s = monthState(y, m), pr = prep(), nx = m === 12 ? [y + 1, 1] : [y, m + 1], n = monthState(...nx), h = house(), al = await alerts();
     const bare = db.list('room').filter(r => !filesOf(r.id, 'photo').length), follow = db.list('work', w => w.open), blank = !db.everything().some(r => !r.del);
     return `<div class="hero">${h.hero && db.get(h.hero) ? img(h.hero, '', 1) : ''}<a class="rb" href="#/innstillinger" aria-label="Innstillinger">${I('cog')}</a><div><h1>Hushåndboka</h1><p>${esc(h.name || '')}</p></div></div>
     ${blank ? empty('Velkommen', 'Har du en startfil eller sikkerhetskopi, henter du den inn her. Ellers kan du begynne rett på i menyen.') + `<div class="btns max"><label class="btn">Hent inn fil<input type="file" data-restore></label></div>` : ''}
@@ -132,7 +146,8 @@ const pages = {
     <div class="cols"><section><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>${MONTHS[m - 1]}</h2><a class="sub" href="#/mnd/${y}/${m}">${s.all.length ? s.left.length ? s.left.length + ' igjen' : 'Alt er gjort' : 'Ingen oppgaver'}</a></div>${s.left.map(t => check(t, y, m, s)).join('')}</section>
     <section><h2>Følg med på</h2>${follow.map(w => row('#/x/' + w.id, 'tool', w.title, esc(w.note?.split('\n')[0] || w.who || ''))).join('')}
     ${bare.length ? row('#/rom', 'cam', bare.length === 1 ? bare[0].name : `${bare.length} rom`, 'Mangler bilder til forsikringen') : ''}
-    ${row(`#/mnd/${nx.join('/')}`, 'year', MONTHS[nx[1] - 1], n.all.length ? esc(n.all.slice(0, 2).map(t => t.title).join(', ')) + (n.all.length > 2 ? ` og ${n.all.length - 2} til` : '') : 'Ingen oppgaver')}</section></div>`;
+    ${row(`#/mnd/${nx.join('/')}`, 'year', MONTHS[nx[1] - 1], n.all.length ? esc(n.all.slice(0, 2).map(t => t.title).join(', ')) + (n.all.length > 2 ? ` og ${n.all.length - 2} til` : '') : 'Ingen oppgaver')}
+    ${row('#/beredskap', 'pack', 'Beredskapslager', `${pr.ok} av ${pr.total} punkter på plass`)}</section></div>`;
   },
   async aar(y) {
     y = ui.year = +y || ui.year; const now = new Date(), cur = y === now.getFullYear() ? now.getMonth() + 1 : 0;
@@ -178,6 +193,17 @@ const pages = {
     return `${top('Forsikring', 'new-ins')}<div class="cols">${cars.length ? `<section><h2 style="margin:0 0 10px">Biler</h2>${cars.map(c => { const s = kmOf(c); return `<a class="car ${s?.level || ''}" href="#/x/${c.id}"><h3>${esc(c.name)}${s ? levelTag(s) : ''}</h3>${s && s.used != null ? `<div class="bar"><i style="width:${Math.min(100, s.used * 100)}%"></i></div>` : ''}<span class="sub">${s ? `${s.left >= 0 ? num(s.left) + ' km igjen' : num(-s.left) + ' km over'} til ${fmtDate(c.limitDate)}` : 'Kilometergrense ikke lagt inn'}</span><span class="sub">${[c.company && esc(c.company), c.price && kr(c.price) + ' i året'].filter(Boolean).join(', ')}</span></a>`; }).join('')}</section>` : ''}
     <section>${rest.length ? `<h2 ${cars.length ? '' : 'style="margin-top:0"'}>Hus og annet</h2>` : ''}${rest.map(i => row('#/x/' + i.id, { hus: 'home', innbo: 'box' }[i.kind] || 'shield', i.name, esc([i.company, ren(i)].filter(Boolean).join('. ')), i.price ? kr(i.price) : '')).join('')}${sum ? `<div class="sum"><span>Samlet per år</span><span>${kr(sum)}</span></div>` : ''}</section></div>${all.length ? '' : empty('Ingen forsikringer ennå', 'Legg inn bil, hus og innbo, så varsler forsiden om fornyelse og maks km.')}`;
   },
+  async beredskap(g) {
+    if (g === 'mat' || g === 'utstyr') ui.prep = g;
+    const p = prep(), v = ui.prep, needs = p.needs.filter(n => n.group === v), items = p.items.filter(i => i.group === v), live = needs.filter(n => !n.na), off = needs.filter(n => n.na), ok = live.filter(n => n.ok).length, w = needs.find(n => n.key === 'vann'), cats = [...new Set(live.map(n => n.cat))], persons = +house().persons || 0;
+    const li = n => `<div class="ck"><button role="checkbox" aria-checked="${n.ok}" data-a="need" data-id="${n.id}" data-auto="${n.auto ? 1 : ''}"><u>${I('ok')}</u><span><b class="k">${esc(n.title)}</b>${n.hint && !n.from.length ? `<small>${esc(n.hint)}</small>` : ''}${n.from.length ? `<small>I lageret: ${esc(n.from.map(i => i.name).join(', '))}</small>` : ''}${n.note ? `<small>${esc(n.note)}</small>` : ''}${n.check ? `<small>Kontrolleres ${fmtDate(n.check)}</small>` : ''}</span></button><button class="dot3" data-a="edit-need" data-id="${n.id}" aria-label="Endre ${esc(n.title)}">${I('dots')}</button></div>`;
+    const it = i => { const ph = filesOf(i.id, 'photo'), c = ph[0]; return `<a class="row" href="#/x/${i.id}"><span class="ic ${i.level === 'past' || i.level === 'empty' ? 'w' : ''}">${c ? img(c.id) : I('pack')}</span><span><b>${esc(i.name)}</b><span class="sub ${{ past: 'warn', soon: 'warn', empty: 'warn' }[i.level] || ''}">${expText(i.first, i.kind)}</span>${i.lots.length > 1 ? `<span class="sub">${i.lots.length} ulike datoer</span>` : ''}</span><span class="price">${i.qty} stk</span></a>`; };
+    return `${back('#/hjem', 'Hjem')}${top('Beredskapslager', 'new-stock')}<div class="chips"><button data-a="prep" data-v="mat" aria-pressed="${v === 'mat'}">Mat og drikke</button><button data-a="prep" data-v="utstyr" aria-pressed="${v === 'utstyr'}">Utstyr</button></div>
+    <div class="cols"><section>${v === 'mat' ? `<div class="car"><h3>Drikkevann<span>${persons ? `${String(Math.round(w.have * 10) / 10).replace('.', ',')} av ${w.goal} liter` : ''}</span></h3>${persons ? `<div class="bar"><i style="width:${Math.min(100, w.have / w.goal * 100)}%"></i></div>` : ''}<span class="sub">${persons ? `${WATER} liter per person for én uke, ${persons} ${persons === 1 ? 'person' : 'personer'}` : 'Legg inn hvor mange dere er, så regner appen ut behovet.'}</span><button class="btn p" style="min-height:40px;width:auto;padding:4px 0" data-a="persons">${persons ? 'Endre antall personer' : 'Hvor mange er dere?'}</button></div>` : ''}
+    <h2>I lageret</h2>${items.map(it).join('') || empty('Ingen varer ennå', v === 'mat' ? 'Legg inn mat og vann med antall og dato, så varsler forsiden før det går ut.' : 'Legg inn utstyr med dato, for eksempel gass, batterier og medisiner.')}</section>
+    <section><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Sjekkliste</h2><span class="sub">${ok} av ${live.length} på plass</span></div>${cats.map(c => `${cats.length > 1 ? `<h3 class="cat">${esc(c)}</h3>` : ''}${live.filter(n => n.cat === c).map(li).join('')}`).join('')}
+    ${off.length ? `<details><summary>Ikke aktuelt (${off.length})${I('back')}</summary>${off.map(li).join('')}</details>` : ''}<button class="btn p" data-a="new-need">${I('plus')}Eget punkt</button><p class="sub">Etter DSBs råd om egenberedskap, <a href="https://www.dsb.no/egenberedskap" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">dsb.no/egenberedskap</a>.</p></section></div>`;
+  },
   async x(id) {
     const x = db.get(id); if (!x || !detail[x.type]) return gone('#/hjem'); const [href, label, body] = detail[x.type](x);
     return `${back(href, label)}<div class="top"><h1>${esc(x.name || x.title)}</h1><button class="rb s" data-a="edit" data-id="${id}" aria-label="Endre">${I('dots')}</button></div>${body}`;
@@ -198,7 +224,14 @@ const hit = (x, ks) => { const q = ui.q.trim().toLowerCase(); return !q || q.spl
 const check = (t, y, m, s, more) => { const due = L.due(t, y), on = s.is(t); return `<div class="ck ${due ? '' : 'x'}"><button role="checkbox" aria-checked="${on}" data-a="done" data-id="${t.id}" data-y="${y}" data-m="${m}"><u>${I('ok')}</u><span><b>${esc(t.title)}</b>${!due ? `<small>Bare ${t.every === 'odd' ? 'oddetallsår' : 'partallsår'}, neste gang ${y + 1}</small>` : ''}${t.note ? `<small>${esc(t.note)}</small>` : ''}</span></button>${more ? `<button class="dot3" data-a="edit-task" data-id="${t.id}" data-y="${y}" aria-label="Endre ${esc(t.title)}">${I('dots')}</button>` : ''}</div>`; };
 const docs = (id, h) => { const f = filesOf(id, 'doc'); return `<h2>${h}</h2>${f.length ? thumbs(f) : ''}${addBtns(id, 'doc')}`; };
 const guideHtml = t => { if (!t) return ''; const g = parseGuide(t); return `<div class="guide">${g.intro}${g.sections.map(s => `<details><summary>${s.title}${I('back')}</summary><div>${s.html}</div></details>`).join('')}</div>`; };
+const stockHtml = x => {
+  const i = prep().items.find(k => k.id === x.id), need = prep().needs.find(n => n.key === x.need);
+  return `${i.lots.map(l => `<div class="lot ${l.level}"><span><b>${l.exp ? fmtDate(l.exp) : 'Uten dato'}</b><span class="sub ${l.level === 'past' || l.level === 'soon' ? 'warn' : ''}">${!l.exp ? '' : l.level === 'past' ? `${KIND[x.kind] || KIND.bf} er passert` : l.days > 60 ? `Om ca. ${Math.round(l.days / 30.4)} måneder` : `Om ${l.days} ${l.days === 1 ? 'dag' : 'dager'}`}</span></span><span class="q"><button data-a="lot" data-id="${l.id}" data-d="-1" aria-label="Brukt én">−</button><output>${l.qty}</output><button data-a="lot" data-id="${l.id}" data-d="1" aria-label="Én til">+</button></span><button class="dot3" data-a="edit" data-id="${l.id}" aria-label="Endre">${I('dots')}</button></div>`).join('') || empty('Tomt', 'Legg inn antall og dato når du har fylt på.')}
+  ${i.level === 'past' ? `<p class="sub" style="margin-top:10px">${x.kind === 'sf' ? 'Siste forbruksdag er passert. Maten bør ikke spises.' : x.kind === 'ut' ? 'Utløpt. Bytt den ut.' : 'Best før er ikke det samme som siste forbruksdag. Se, lukt og smak før du kaster, og fyll på med nytt.'}</p>` : ''}
+  <div class="btns max"><button class="btn" data-a="new-lot" data-id="${x.id}">${I('plus')}Fyll på med ny dato</button></div>${table([['Hvor', esc(x.place)], ['Liter per enhet', x.liter ? String(x.liter).replace('.', ',') : ''], ['Dekker', need ? esc(need.title) : '']])}${x.note ? `<p class="prose">${esc(x.note)}</p>` : ''}<h2>Bilder</h2>${thumbs(filesOf(x.id, 'photo'))}${addBtns(x.id, 'photo')}`;
+};
 const detail = {
+  stock: x => ['#/beredskap/' + x.group, 'Beredskapslager', stockHtml(x)],
   item: x => ['#/r/' + x.owner, db.get(x.owner)?.name || 'Rom', table([['Verdi', x.price ? kr(x.price) : ''], ['Kjøpt', fmtDate(x.bought)], ['Butikk', esc(x.shop)], ['Garanti til', fmtDate(x.warranty)]]) + (x.note ? `<p class="prose">${esc(x.note)}</p>` : '') + `<div class="cols"><section>${docs(x.id, 'Kvittering')}</section><section><h2>Bilder</h2>${thumbs(filesOf(x.id, 'photo'))}${addBtns(x.id, 'photo')}</section></div>`],
   work: x => ['#/arbeid', 'Arbeid på huset', table([['Når', fmtDate(x.date)], ['Område', esc(x.area)], ['Utført av', esc(x.who)], ['Kostnad', x.cost === '' || x.cost == null ? '' : kr(x.cost)]]) + (x.note ? `<p class="prose">${esc(x.note)}</p>` : '') + (x.open ? '<div class="btns max"><button class="btn s" data-a="close-work" data-id="' + x.id + '">Fulgt opp, fjern fra forsiden</button></div>' : '') + docs(x.id, 'Faktura og bilder')],
   manual: x => ['#/manualer', 'Manualer', table([['Plassering', esc(x.place)], ['Merke og modell', esc(x.model)]]) + (x.note ? `<p class="prose">${esc(x.note)}</p>` : '') + (/^https?:\/\//i.test(x.link || '') ? `<div class="btns max"><a class="btn" href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Åpne på nett</a></div>` : '') + guideHtml(x.guide) + docs(x.id, 'Bruksanvisning')],
@@ -215,7 +248,7 @@ function carHtml(c) {
 
 /* ---------- tegning og navigasjon ---------- */
 const TABS = [['hjem', 'home', 'Hjem'], ['aar', 'year', 'Årshjul'], ['rom', 'cam', 'Rom'], ['arbeid', 'tool', 'Arbeid'], ['manualer', 'book', 'Manualer'], ['forsikring', 'shield', 'Forsikring']];
-const PARENT = { mnd: 'aar', pendling: 'aar', r: 'rom', innstillinger: 'hjem' }, TYPETAB = { item: 'rom', work: 'arbeid', manual: 'manualer', ins: 'forsikring' };
+const PARENT = { mnd: 'aar', pendling: 'aar', r: 'rom', innstillinger: 'hjem', beredskap: 'hjem' }, TYPETAB = { item: 'rom', work: 'arbeid', manual: 'manualer', ins: 'forsikring', stock: 'hjem' };
 const route = () => { const [p, ...a] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent); return pages[p] ? [p, ...a] : ['hjem']; };
 async function hydrate(el) { await Promise.all([...el.querySelectorAll('img[data-f]:not([src])')].map(async i => { const u = await F.url(i.dataset.f, 'full' in i.dataset); if (u) i.src = u; })); }
 let turn = 0;
@@ -232,7 +265,7 @@ addEventListener('scroll', () => scrolls.set(here, scrollY), { passive: true });
 addEventListener('hashchange', async () => {
   const from = here, to = here = location.hash, m1 = from.match(/^#\/mnd\/\d+\/(\d+)/), m2 = to.match(/^#\/mnd\/\d+\/(\d+)/), y1 = /^#\/aar/.test(from), y2 = /^#\/aar/.test(to);
   document.querySelectorAll('dialog[open]').forEach(d => d.close()); ui.q = '';
-  const go = async () => { await render(); scrollTo(0, m1 || y2 || /^#\/(rom|arbeid|manualer|forsikring|hjem)/.test(to) && /^#\/(r|x)\//.test(from) ? scrolls.get(to) || 0 : 0); };
+  const go = async () => { await render(); scrollTo(0, m1 || y2 || /^#\/(rom|arbeid|manualer|forsikring|hjem|beredskap)/.test(to) && /^#\/(r|x)\//.test(from) ? scrolls.get(to) || 0 : 0); };
   const tile = m => main.querySelector(`.mo[data-m="${m}"]`);
   if (document.startViewTransition && ((y1 && m2) || (m1 && y2))) {
     const a = m2 && tile(m2[1]); if (a) a.style.viewTransitionName = 'mnd';
@@ -262,6 +295,21 @@ const act = {
     const v = await ask('Oppdater kilometerstand', FORMS.km[1], { date: L.today() }, { check: o => { const a = prev.filter(k => k.date <= o.date).at(-1), b = prev.find(k => k.date > o.date); return o.date > L.today() ? 'Datoen er fram i tid.' : a && o.km < a.km ? `Den sto på ${num(a.km)} km ${fmtDate(a.date)}. Sjekk tallet.` : b && o.km > b.km ? `Den sto på ${num(b.km)} km ${fmtDate(b.date)}. Sjekk tallet.` : ''; } });
     if (v) await db.save({ type: 'km', owner, ...v });
   },
+  prep: e => { ui.prep = e.dataset.v; history.replaceState(null, '', '#/beredskap'); here = location.hash; return render(); },
+  persons: async () => { const v = await ask('Hvor mange er dere?', [['persons', 'Antall personer', 'num', 1]], house()); if (v) await db.save({ id: 'house', type: 'house', persons: v.persons }); },
+  need: async e => { if (e.dataset.auto) return toast('Dekkes av varer i lageret'); const id = e.dataset.id; await db.save({ id, type: 'need', ok: !db.get(id)?.ok }); },
+  'new-need': () => edit('need', null, { group: ui.prep }),
+  'edit-need': async e => {
+    const id = e.dataset.id, r = db.get(id); if (r?.title) return edit('need', r);
+    const n = prep().needs.find(n => n.id === id), v = await ask(n.title, [['na', 'Ikke aktuelt for oss', 'check'], ['note', 'Notat, for eksempel hvor det ligger', 'area'], ['check', 'Kontrolleres neste gang', 'day']], r || {}, { text: esc(n.hint) });
+    if (v) await db.save({ id, type: 'need', ...v });
+  },
+  'new-stock': async () => {
+    const v = await ask('Legg til vare', [...FORMS.stock[1].slice(0, 1), ...FORMS.lot[1], ...FORMS.stock[1].slice(1)], { group: ui.prep, qty: 1, kind: ui.prep === 'mat' ? 'bf' : 'ut', need: ui.prep === 'mat' ? 'mat' : '' }); if (!v) return;
+    const { qty, exp, ...x } = v, id = db.uid(); await db.save({ id, type: 'stock', ...x }, { type: 'lot', owner: id, qty, exp }); location.hash = '#/x/' + id;
+  },
+  'new-lot': e => edit('lot', null, { owner: e.dataset.id, qty: 1 }),
+  lot: async e => { const l = db.get(e.dataset.id), q = l.qty + +e.dataset.d; if (q > 0) await db.save({ id: l.id, qty: q }); else { await db.remove(l.id); toast('Tatt ut. Husk å fylle på'); } },
   edit: async e => { const r = db.get(e.dataset.id); if (r) await edit(r.type, r); },
   house: () => edit('house', { id: 'house', ...house() }),
   dots: () => db.save({ id: 'house', type: 'house', hideDots: !house().hideDots }),
