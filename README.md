@@ -11,7 +11,7 @@ En nettapp for huset: årshjul, bilder av rom til forsikringen, arbeid som er gj
 - **Rom:** bilder med dato, gjenstander med verdi og kvittering, og en samlet PDF til forsikringen.
 - **Arbeid:** det som er utført, og fakta om huset.
 - **Manualer:** veiledning rett i appen, PDF, lenke eller eget kortnotat.
-- **Beredskapslager:** mat, drikke og utstyr etter DSBs sjekkliste, med antall, datoer og varsel før noe går ut. Åpnes fra Hjem.
+- **Beredskapslager:** mat, drikke og utstyr etter DSBs sjekkliste, med antall og datoer. En rød trekant på forsiden viser at noe går ut. Åpnes fra Hjem.
 - **Forsikring:** priser, avtaler og kilometerprognose for biler.
 
 Hold inne månedsnavnet for å øke månedstelleren med én. Hold inne prikkene for å trekke fra. Telleren er ikke med i eksporten til Excel eller PDF, men den er med i sikkerhetskopien.
