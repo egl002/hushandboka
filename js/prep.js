@@ -63,3 +63,41 @@ export function overview({ state, stock, lots, persons, now }) {
   const live = needs.filter(n => !n.na);
   return { items, needs, total: live.length, ok: live.filter(n => n.ok).length };
 }
+
+export const PHONES = [['Brann', '110'], ['Politi', '112'], ['Ambulanse', '113'], ['Legevakt', '116 117'], ['Giftinformasjonen', '22 59 13 00']];
+export const PLAN = [
+  ['friends', 'Beredskapsvenner'], ['stay', 'Her kan vi overnatte'], ['phones', 'Viktige telefonnumre'],
+  ['meds', 'Medisiner og hjelpemidler'], ['help', 'Hvem trenger hjelp, og hvem hjelper'], ['notes', 'Andre avtaler'],
+];
+// Kort gjengitt etter DSBs hefte «Tips for å klare deg hjemme under en krise».
+export const ADVICE = `## Vann
+- Regn med rundt **20 liter drikkevann per person** hvis vannet blir borte i én uke.
+- Kaldt vann på rene flasker kan lagres i mange år.
+
+## Mat
+- Ha litt ekstra mat som holder seg lenge og kan spises uten oppvarming.
+- Velg noe dere liker, for eksempel knekkebrød, syltetøy og nøtter.
+
+## Varme og lys
+- Varme klær, tepper og soveposer hjelper når strømmen er borte.
+- Ha lommelykt og stearinlys klart.
+- Avtal et sted å overnatte hvis huset blir for kaldt.
+
+## Informasjon
+- Hør nyheter på en DAB-radio med batteri.
+- Hold en batteribank ladet, så telefonen kan brukes lenger.
+
+## Hygiene
+- Rengjør hendene godt etter dobesøk og før mat, også uten vann i springen.
+- Kast søppel, så dere unngår bakterier og skadedyr.
+
+## Medisiner og førstehjelp
+- Ha viktige medisiner for minst én uke.
+- Ha utstyr til sår og småskader, og lær enkel førstehjelp.
+
+## Beredskapsvenner
+Avtal med familie, venner eller naboer hvordan dere hjelper hverandre. Dere kan blant annet:
+- finne ut hva som skjer, og snakke sammen om det som er skummelt
+- handle, lage mat og dele på oppgaver
+- tilby overnatting og gi førstehjelp
+- holde på de daglige rutinene`;

@@ -4,7 +4,7 @@ import * as sync from './sync.js';
 import * as L from './logic.js';
 import { Pdf } from './pdf.js';
 import { parseGuide } from './guide.js';
-import { WATER, overview } from './prep.js';
+import { WATER, overview, PHONES, PLAN, ADVICE } from './prep.js';
 
 const { MONTHS, fmtDate, kr, num } = L;
 const main = document.getElementById('main'), nav = document.getElementById('nav');
@@ -192,12 +192,20 @@ const pages = {
     <section>${rest.length ? `<h2 ${cars.length ? '' : 'style="margin-top:0"'}>Hus og annet</h2>` : ''}${rest.map(i => row('#/x/' + i.id, { hus: 'home', innbo: 'box' }[i.kind] || 'shield', i.name, esc([i.company, ren(i)].filter(Boolean).join('. ')), i.price ? kr(i.price) : '')).join('')}${sum ? `<div class="sum"><span>Samlet per år</span><span>${kr(sum)}</span></div>` : ''}</section></div>${all.length ? '' : empty('Ingen forsikringer ennå', 'Legg inn bil, hus og innbo, så varsler forsiden om fornyelse og maks km.')}`;
   },
   async beredskap(g) {
-    if (g === 'mat' || g === 'utstyr') ui.prep = g;
+    if (['mat', 'utstyr', 'plan'].includes(g)) ui.prep = g;
     const p = prep(), v = ui.prep, needs = p.needs.filter(n => n.group === v), items = p.items.filter(i => i.group === v), live = needs.filter(n => !n.na), off = needs.filter(n => n.na), ok = live.filter(n => n.ok).length, w = needs.find(n => n.key === 'vann'), cats = [...new Set(live.map(n => n.cat))], persons = +house().persons || 0;
     const mark = g => due(p, g) ? `<i class="due">${due(p, g)}</i>` : '';
     const li = n => `<div class="ck"><button role="checkbox" aria-checked="${n.ok}" data-a="need" data-id="${n.id}" data-auto="${n.auto ? 1 : ''}"><u>${I('ok')}</u><span><b class="k">${esc(n.title)}</b>${n.hint && !n.from.length ? `<small>${esc(n.hint)}</small>` : ''}${n.from.length ? `<small>I lageret: ${esc(n.from.map(i => i.name).join(', '))}</small>` : ''}${n.note ? `<small>${esc(n.note)}</small>` : ''}${n.check ? `<small>Kontrolleres ${fmtDate(n.check)}</small>` : ''}</span></button><button class="dot3" data-a="edit-need" data-id="${n.id}" aria-label="Endre ${esc(n.title)}">${I('dots')}</button></div>`;
     const it = i => { const ph = filesOf(i.id, 'photo'), c = ph[0]; return `<a class="row" href="#/x/${i.id}"><span class="ic ${i.level === 'past' || i.level === 'empty' ? 'w' : ''}">${c ? img(c.id) : I('pack')}</span><span><b>${esc(i.name)}</b><span class="sub ${{ past: 'warn', soon: 'warn', empty: 'warn' }[i.level] || ''}">${expText(i.first, i.kind)}</span>${i.lots.length > 1 ? `<span class="sub">${i.lots.length} ulike datoer</span>` : ''}</span><span class="price">${i.qty} stk</span></a>`; };
-    return `${back('#/hjem', 'Hjem')}${top('Beredskapslager', 'new-stock')}<div class="chips"><button data-a="prep" data-v="mat" aria-pressed="${v === 'mat'}">Mat og drikke${mark('mat')}</button><button data-a="prep" data-v="utstyr" aria-pressed="${v === 'utstyr'}">Utstyr${mark('utstyr')}</button></div>
+    const chips = `<div class="chips"><button data-a="prep" data-v="mat" aria-pressed="${v === 'mat'}">Mat og drikke${mark('mat')}</button><button data-a="prep" data-v="utstyr" aria-pressed="${v === 'utstyr'}">Utstyr${mark('utstyr')}</button><button data-a="prep" data-v="plan" aria-pressed="${v === 'plan'}">Plan og råd</button></div>`;
+    if (v === 'plan') {
+      const x = db.get('prep-plan') || {}, has = PLAN.some(([k]) => x[k]);
+      return `${back('#/hjem', 'Hjem')}${top('Beredskapslager')}${chips}<div class="cols"><section><h2>Vår plan</h2>${has ? PLAN.filter(([k]) => x[k]).map(([k, l]) => `<h3 class="cat">${l}</h3><p class="prose">${esc(x[k])}</p>`).join('') : empty('Ikke fylt ut ennå', 'Skriv ned avtaler, telefonnumre og medisiner, og heng planen opp på papir.')}
+      <div class="btns max"><button class="btn" data-a="plan">${has ? 'Endre planen' : 'Fyll ut planen'}</button><button class="btn s" data-a="plan-pdf">Lag PDF til utskrift</button></div>
+      <h2>Nødnumre</h2>${PHONES.map(([l, n]) => `<a class="row tel" href="tel:${n.replace(/ /g, '')}"><b>${l}</b><span class="price">${n}</span></a>`).join('')}</section>
+      <section><h2>Råd</h2>${guideHtml(ADVICE)}<p class="sub">Kort gjengitt etter DSBs hefte «Tips for å klare deg hjemme under en krise». Les mer på <a href="https://www.dsb.no/egenberedskap" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">dsb.no/egenberedskap</a>.</p></section></div>`;
+    }
+    return `${back('#/hjem', 'Hjem')}${top('Beredskapslager', 'new-stock')}${chips}
     <div class="cols"><section>${v === 'mat' ? `<div class="car"><h3>Drikkevann<span>${persons ? `${String(Math.round(w.have * 10) / 10).replace('.', ',')} av ${w.goal} liter` : ''}</span></h3>${persons ? `<div class="bar"><i style="width:${Math.min(100, w.have / w.goal * 100)}%"></i></div>` : ''}<span class="sub">${persons ? `${WATER} liter per person for én uke, ${persons} ${persons === 1 ? 'person' : 'personer'}` : 'Legg inn hvor mange dere er, så regner appen ut behovet.'}</span><button class="btn p" style="min-height:40px;width:auto;padding:4px 0" data-a="persons">${persons ? 'Endre antall personer' : 'Hvor mange er dere?'}</button></div>` : ''}
     <h2>I lageret</h2>${items.map(it).join('') || empty('Ingen varer ennå', v === 'mat' ? 'Legg inn mat og vann med antall og dato, så får forsiden en rød trekant før noe går ut.' : 'Legg inn utstyr med dato, for eksempel gass, batterier og medisiner.')}</section>
     <section><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Sjekkliste</h2><span class="sub">${ok} av ${live.length} på plass</span></div>${cats.map(c => `${cats.length > 1 ? `<h3 class="cat">${esc(c)}</h3>` : ''}${live.filter(n => n.cat === c).map(li).join('')}`).join('')}
@@ -295,6 +303,14 @@ const act = {
     if (v) await db.save({ type: 'km', owner, ...v });
   },
   prep: e => { ui.prep = e.dataset.v; history.replaceState(null, '', '#/beredskap'); here = location.hash; return render(); },
+  plan: async () => { const v = await ask('Vår plan', PLAN.map(([k, l]) => [k, l + (k === 'phones' ? ', ett navn og nummer per linje' : ''), 'area']), db.get('prep-plan') || {}); if (v) await db.save({ id: 'prep-plan', type: 'plan', ...v }); },
+  'plan-pdf': async () => {
+    const p = new Pdf(), x = db.get('prep-plan') || {};
+    p.text('Beredskapsplan', { size: 24, bold: true }); p.text(`${house().name || ''}\nLaget ${fmtDate(L.today())}`, { gray: .35, gap: 14 });
+    p.text('Nødnumre', { size: 15, bold: true, gap: 6 }); PHONES.forEach(([l, n]) => p.text(l, { size: 12, right: n }));
+    for (const [k, l] of PLAN) { p.y += 8; p.room(85); p.text(l, { size: 14, bold: true, gap: 4 }); p.text(x[k] || '\n' + '_'.repeat(84) + '\n\n' + '_'.repeat(84), { size: x[k] ? 12 : 10, gray: x[k] ? 0 : .6 }); }
+    await F.deliver(p.blob(), 'Beredskapsplan.pdf');
+  },
   persons: async () => { const v = await ask('Hvor mange er dere?', [['persons', 'Antall personer', 'num', 1]], house()); if (v) await db.save({ id: 'house', type: 'house', persons: v.persons }); },
   need: async e => { if (e.dataset.auto) return toast('Dekkes av varer i lageret'); const id = e.dataset.id; await db.save({ id, type: 'need', ok: !db.get(id)?.ok }); },
   'new-need': () => edit('need', null, { group: ui.prep }),
